@@ -1630,7 +1630,18 @@ where
                             }
                         }
                         ResolveBehaviour::AsPackageElements => {
-                            context.contribute_arg(Argument::Object(Object::String(name.to_string()).wrap()));
+                            match self.namespace.lock().search(&name, &context.current_scope) {
+                                Ok((_resolved_name, object)) => {
+                                    context.contribute_arg(Argument::Object(
+                                        Object::Reference { kind: ReferenceKind::RefOf, inner: object }.wrap(),
+                                    ));
+                                }
+                                Err(AmlError::ObjectDoesNotExist(_)) => {
+                                    context
+                                        .contribute_arg(Argument::Object(Object::String(name.to_string()).wrap()));
+                                }
+                                Err(err) => Err(err)?,
+                            }
                         }
                         ResolveBehaviour::Placeholder => {
                             panic!("Invalid resolve behaviour for name to be resolved!")
