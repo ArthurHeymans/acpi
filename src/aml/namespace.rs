@@ -16,6 +16,10 @@ use core::{
 };
 use log::{trace, warn};
 
+fn require_absolute(path: &AmlName) -> Result<(), AmlError> {
+    if path.is_absolute() { Ok(()) } else { Err(AmlError::InvalidNormalizedName(path.clone())) }
+}
+
 #[derive(Clone)]
 pub struct Namespace {
     root: NamespaceLevel,
@@ -137,7 +141,7 @@ impl Namespace {
     }
 
     pub fn add_level(&mut self, path: AmlName, kind: NamespaceLevelKind) -> Result<(), AmlError> {
-        assert!(path.is_absolute());
+        require_absolute(&path)?;
         let path = path.normalize()?;
 
         // Don't try to recreate the root scope
@@ -155,7 +159,7 @@ impl Namespace {
     }
 
     pub fn remove_level(&mut self, path: AmlName) -> Result<(), AmlError> {
-        assert!(path.is_absolute());
+        require_absolute(&path)?;
         let path = path.normalize()?;
 
         // Don't try to remove the root scope
@@ -169,7 +173,7 @@ impl Namespace {
     }
 
     pub fn insert(&mut self, path: AmlName, object: WrappedObject) -> Result<(), AmlError> {
-        assert!(path.is_absolute());
+        require_absolute(&path)?;
         let path = path.normalize()?;
 
         let (level, last_seg) = self.get_level_for_path_mut(&path)?;
@@ -187,7 +191,7 @@ impl Namespace {
     }
 
     pub fn create_alias(&mut self, path: AmlName, object: WrappedObject) -> Result<(), AmlError> {
-        assert!(path.is_absolute());
+        require_absolute(&path)?;
         let path = path.normalize()?;
 
         let (level, last_seg) = self.get_level_for_path_mut(&path)?;
@@ -198,7 +202,7 @@ impl Namespace {
     }
 
     pub fn get(&mut self, path: AmlName) -> Result<WrappedObject, AmlError> {
-        assert!(path.is_absolute());
+        require_absolute(&path)?;
         let path = path.normalize()?;
 
         let (level, last_seg) = self.get_level_for_path_mut(&path)?;
@@ -219,7 +223,7 @@ impl Namespace {
              * we either find the name, or reach the root of the namespace.
              */
             let mut scope = starting_scope.clone();
-            assert!(scope.is_absolute());
+            require_absolute(&scope)?;
             loop {
                 // Search for the name at this namespace level. If we find it, we're done.
                 let name = path.resolve(&scope)?;
@@ -256,7 +260,7 @@ impl Namespace {
     pub fn search_for_level(&self, level_name: &AmlName, starting_scope: &AmlName) -> Result<AmlName, AmlError> {
         if level_name.search_rules_apply() {
             let mut scope = starting_scope.clone().normalize()?;
-            assert!(scope.is_absolute());
+            require_absolute(&scope)?;
 
             loop {
                 let name = level_name.resolve(&scope)?;
@@ -557,7 +561,7 @@ impl AmlName {
     /// Resolve this path against a given scope, making it absolute. If the path is absolute, it is
     /// returned directly. The path is also normalized.
     pub fn resolve(&self, scope: &AmlName) -> Result<AmlName, AmlError> {
-        assert!(scope.is_absolute());
+        require_absolute(scope)?;
 
         if self.is_absolute() {
             return Ok(self.clone());
